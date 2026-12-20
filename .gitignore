@@ -2,3 +2,6 @@ bin/
 obj/
 *.user
 .vs/
+
+# 运行时配置含明文 ApiKey，绝不入库
+settings.ini
