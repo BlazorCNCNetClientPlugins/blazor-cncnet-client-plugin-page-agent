@@ -20,6 +20,12 @@ public sealed class LocalRelay : IDisposable
     private readonly AgentSettingsStore _store;
     private readonly object _gate = new();
 
+    /// <summary>
+    /// 稳定的会话 ID：opencode 的 Go 网关要求 x-opencode-session，
+    /// 用于路由优化与 prompt 缓存；浏览器 fetch 无法自带这个头，由中继补上。
+    /// </summary>
+    private readonly string _sessionId = Guid.NewGuid().ToString("n");
+
     private HttpListener? _listener;
     private CancellationTokenSource? _cts;
     private string _baseUrl = string.Empty;
@@ -149,6 +155,14 @@ public sealed class LocalRelay : IDisposable
             }
             upstream.Content = content;
 
+            // Go 网关要求客户端自报身份与稳定会话 ID，浏览器侧受限于 forbidden headers 无法设置，统一在这里补
+            upstream.Headers.TryAddWithoutValidation("User-Agent", "page-agent-cncnet/1.0");
+            if (upstream.RequestUri is { Host: var host }
+                && host.Contains("opencode.ai", StringComparison.OrdinalIgnoreCase))
+            {
+                upstream.Headers.TryAddWithoutValidation("x-opencode-session", _sessionId);
+            }
+
             using var upstreamResponse = await Http.SendAsync(
                 upstream, HttpCompletionOption.ResponseHeadersRead, CancellationToken.None);
 
@@ -191,6 +205,7 @@ public sealed class LocalRelay : IDisposable
         || name.Equals("Content-Type", StringComparison.OrdinalIgnoreCase)
         || name.Equals("Connection", StringComparison.OrdinalIgnoreCase)
         || name.Equals("Accept-Encoding", StringComparison.OrdinalIgnoreCase)
+        || name.Equals("User-Agent", StringComparison.OrdinalIgnoreCase)
         || name.Equals("Expect", StringComparison.OrdinalIgnoreCase);
 
     private static void WriteCors(HttpListenerResponse response)
