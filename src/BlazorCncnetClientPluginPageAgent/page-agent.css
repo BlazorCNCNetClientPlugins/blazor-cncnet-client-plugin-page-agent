@@ -175,3 +175,16 @@
     color: var(--dim, #5f8aa0);
     font: 400 12px/1.4 var(--font-cn, "Microsoft YaHei", sans-serif);
 }
+
+/* 测试结果整行显示，便于长文本换行阅读 */
+.pa-test-line {
+    margin: -4px 0 12px;
+    padding: 6px 10px;
+    max-width: 640px;
+    border-left: 2px solid var(--line, rgba(33, 230, 255, .3));
+    border-radius: 4px;
+    color: var(--dim, #5f8aa0);
+    font: 400 12px/1.6 var(--font-cn, "Microsoft YaHei", sans-serif);
+    white-space: pre-wrap;
+    word-break: break-word;
+}

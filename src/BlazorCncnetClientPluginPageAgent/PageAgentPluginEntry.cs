@@ -23,6 +23,8 @@ public sealed class PageAgentPluginEntry : ICncNetPlugin
     {
         // 配置读写插件目录下的 settings.ini（apiKey 明文，仅本机可读）
         context.Services.AddSingleton(new Services.AgentSettingsStore(context.PluginDirectory));
+        // 本地中继：绕开供应商未开放 CORS 导致浏览器无法直连的问题
+        context.Services.AddSingleton<Services.LocalRelay>();
     }
 
     public void RegisterUi(IPluginUiRegistrar ui)

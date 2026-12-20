@@ -1,5 +1,6 @@
 @inject IJSRuntime JS
 @inject AgentSettingsStore Store
+@inject LocalRelay Relay
 
 @*
     全局宿主：挂在 layout.topbar 槽位，自身不产出可见 DOM。
@@ -45,7 +46,7 @@
     {
         try
         {
-            await JS.InvokeVoidAsync("pageAgentApi.apply", Store.ToJson(Store.Load()));
+            await JS.InvokeVoidAsync("pageAgentApi.apply", Store.ToJson(Store.Load(), Relay.BaseUrl));
         }
         catch (JSException)
         {

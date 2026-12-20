@@ -66,7 +66,12 @@ Agent 需要支持 tool / function calling 的模型。
   运行时优先加载本地副本，不需要联网拉库
 - 本地副本缺失或被删时自动回退 CDN 镜像：`cdn.jsdelivr.net` → `registry.npmmirror.com`
 - `LibUrl` 留空即按上面的顺序；填了就只用你指定的地址（可以是相对路径，如 `Plugins/page-agent/vendor/page-agent.iife.js`）
-- 模型请求由页面内 `fetch` 直接发往 `Endpoint`，不经过任何中转服务器；`Endpoint` 需要允许跨域（CORS）
+- 模型请求默认由页面内 `fetch` 发往 `Endpoint`；若供应商不开放 CORS（例如 `https://opencode.ai/zen/go/v1`），
+  浏览器会直接拒绝并报 `Network request failed`。此时插件会自动改走**内置本地中继**：
+  在 `127.0.0.1` 上起一个只服务本机的小代理（宽松 CORS 头 + 原样转发），请求路径与响应流式透传，
+  监听端口每次启动随机分配，不对外暴露
+- 设置页「测试」按钮会发一次**不带 Key** 的 JSON POST（真实触发 CORS 预检），
+  可直接判断某个接口能否被浏览器直连
 
 ## 隐私
 

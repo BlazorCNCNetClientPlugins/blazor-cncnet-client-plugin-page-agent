@@ -1,5 +1,6 @@
 @inject IJSRuntime JS
 @inject AgentSettingsStore Store
+@inject LocalRelay Relay
 
 @*
     设置页「组件」分区末尾的配置卡片。
@@ -56,8 +57,16 @@
     <div class="set-ctl">
         <input class="set-text" style="min-width:320px" type="password" spellcheck="false" autocomplete="off"
                placeholder="sk-..." @bind="_settings.ApiKey" />
+        <button class="mb-btn" type="button" disabled="@(_busy || _testing)" @onclick="TestAsync">
+            @(_testing ? "测试中…" : "测试")
+        </button>
     </div>
 </div>
+
+@if (_testStatus.Length > 0)
+{
+    <div class="pa-test-line">@_testStatus</div>
+}
 
 <div class="set-row">
     <div class="set-info">
@@ -125,9 +134,67 @@
 @code {
     private AgentSettings _settings = new();
     private string _status = string.Empty;
+    private string _testStatus = string.Empty;
     private bool _busy;
+    private bool _testing;
 
     protected override void OnInitialized() => _settings = Store.Load();
+
+    /// <summary>
+    /// 用表单里当前（未保存）的地址 / 模型 / Key 发一次最小对话请求，验证能否正常对话。
+    /// 请求由 page-agent.js 在前端 fetch，密钥不经过宿主侧网络代码，只把结果文本回传。
+    /// </summary>
+    private async Task TestAsync()
+    {
+        if (_busy || _testing)
+            return;
+
+        if (string.IsNullOrWhiteSpace(_settings.Endpoint))
+        {
+            _testStatus = "测试失败：请先填写接口地址";
+            return;
+        }
+
+        if (string.IsNullOrWhiteSpace(_settings.Model))
+        {
+            _testStatus = "测试失败：请先填写模型";
+            return;
+        }
+
+        _testing = true;
+        _testStatus = "正在测试连接…";
+        StateHasChanged();
+        try
+        {
+            _settings.Endpoint = _settings.Endpoint.Trim();
+            _settings.Model = _settings.Model.Trim();
+            _settings.ApiKey = (_settings.ApiKey ?? string.Empty).Trim();
+            await ApplyAsync();
+
+            // ping 用来区分「脚本没加载」和「请求本身失败」，否则两种情况都只表现为没有结果
+            var ready = await JS.InvokeAsync<bool>("pageAgentApi.ping");
+            if (!ready)
+            {
+                _testStatus = "测试失败：前端脚本未响应";
+                return;
+            }
+
+            var result = await JS.InvokeAsync<string>("pageAgentApi.test");
+            _testStatus = string.IsNullOrWhiteSpace(result) ? "测试没有返回结果（前端方法缺失）" : result;
+        }
+        catch (JSException)
+        {
+            _testStatus = "测试失败：前端脚本未就绪，请稍后重试";
+        }
+        catch (InvalidOperationException)
+        {
+            _testStatus = "测试失败：当前页面不支持脚本调用";
+        }
+        finally
+        {
+            _testing = false;
+        }
+    }
 
     private async Task SaveAsync()
     {
@@ -185,7 +252,7 @@
     {
         try
         {
-            await JS.InvokeVoidAsync("pageAgentApi.apply", Store.ToJson(_settings));
+            await JS.InvokeVoidAsync("pageAgentApi.apply", Store.ToJson(_settings, Relay.BaseUrl));
         }
         catch (JSException)
         {

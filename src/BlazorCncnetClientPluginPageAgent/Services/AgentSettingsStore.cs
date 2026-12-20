@@ -84,7 +84,19 @@ public sealed class AgentSettingsStore
         File.WriteAllText(_path, builder.ToString(), new UTF8Encoding(encoderShouldEmitUTF8Identifier: false));
     }
 
-    public string ToJson(AgentSettings settings) => JsonSerializer.Serialize(settings, JsonOptions);
+    /// <summary>
+    /// 序列化成给 page-agent.js 的 JSON。<paramref name="relayUrl"/> 非空时一并下发，
+    /// 前端会优先用它当 baseURL，从而绕开供应商的 CORS 限制。
+    /// </summary>
+    public string ToJson(AgentSettings settings, string? relayUrl = null)
+    {
+        if (string.IsNullOrWhiteSpace(relayUrl))
+            return JsonSerializer.Serialize(settings, JsonOptions);
+
+        var node = JsonSerializer.SerializeToNode(settings, JsonOptions)!.AsObject();
+        node["relayUrl"] = relayUrl;
+        return node.ToJsonString();
+    }
 
     private static string? ReadRaw(string[] lines, string key)
     {

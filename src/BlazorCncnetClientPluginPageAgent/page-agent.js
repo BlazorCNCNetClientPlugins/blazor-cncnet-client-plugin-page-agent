@@ -203,9 +203,11 @@
     if (!Ctor) throw new Error('page-agent 未加载');
 
     const cfg = state.cfg;
+    // 优先走插件内置的本地中继：供应商没开 CORS 时浏览器无法直连模型接口
+    const baseURL = String(cfg.relayUrl || cfg.endpoint || '').trim().replace(/\/+$/, '');
     const config = {
       model: cfg.model,
-      baseURL: cfg.endpoint,
+      baseURL,
       apiKey: cfg.apiKey,
       language: cfg.language === 'en-US' ? 'en-US' : 'zh-CN',
       maxSteps: clamp(parseInt(cfg.maxSteps, 10) || DEFAULTS.maxSteps, 1, 60),
@@ -347,6 +349,71 @@
     }
   }
 
+  // ---------------- 连接测试 ----------------
+
+  function clipText(text) {
+    const flat = String(text || '').replace(/\s+/g, ' ').trim();
+    return flat.length <= 160 ? flat : flat.slice(0, 160) + '…';
+  }
+
+  // 用一次不带凭据的 JSON POST 探测：会触发浏览器 CORS 预检，
+  // 能真实反映 page-agent 能否直连该接口（GET /models 走不通这条路径，会误判为可用）。
+  async function test() {
+    const cfg = state.cfg || DEFAULTS;
+    const endpoint = String(cfg.endpoint || '').trim().replace(/\/+$/, '');
+    const model = String(cfg.model || '').trim();
+    const relay = String(cfg.relayUrl || '').trim().replace(/\/+$/, '');
+    if (!endpoint) return '测试失败：请先填写接口地址';
+    if (!model) return '测试失败：请先填写模型';
+
+    const base = relay || endpoint;
+    const viaRelay = relay.length > 0;
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), 15000);
+    const started = performance.now();
+    try {
+      const response = await fetch(base + '/chat/completions', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          model,
+          messages: [{ role: 'user', content: 'ping' }],
+          max_tokens: 1,
+          stream: false,
+        }),
+        signal: controller.signal,
+      });
+      const elapsed = Math.round(performance.now() - started);
+      const body = await response.text();
+      const route = viaRelay ? '经本地中继' : '浏览器直连';
+
+      if (response.ok) {
+        return route + '连通 · ' + elapsed + ' ms';
+      }
+      if (response.status === 401 || response.status === 403) {
+        return route + '连通 · ' + elapsed + ' ms · HTTP ' + response.status +
+          '（通道没问题，Key 在对话时验证）';
+      }
+      if (response.status === 502) {
+        return '测试失败：本地中继转发失败 · ' + clipText(body);
+      }
+      return route + '连通 · HTTP ' + response.status + ' · 请求被拒，检查模型名或路径 · ' +
+        clipText(body);
+    } catch (error) {
+      if (error && error.name === 'AbortError') {
+        return '测试失败：请求超时（15 秒），检查网络或代理';
+      }
+      if (error instanceof TypeError) {
+        return viaRelay
+          ? '测试失败：本地中继不可用，请重启客户端后重试'
+          : '测试失败：浏览器无法直连该接口（服务端未开 CORS 跨域）';
+      }
+      return '测试失败：' + ((error && error.message) || String(error));
+    } finally {
+      clearTimeout(timer);
+    }
+  }
+
   // ---------------- 对外 API（C# 调用）----------------
 
   function apply(json) {
@@ -377,6 +444,7 @@
       return true;
     },
     apply,
+    test,
     open,
     close() {
       const panel = state.agent && state.agent.panel;
