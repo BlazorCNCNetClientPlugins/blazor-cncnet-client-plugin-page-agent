@@ -1,0 +1,58 @@
+@inject IJSRuntime JS
+@inject AgentSettingsStore Store
+
+@*
+    全局宿主：挂在 layout.topbar 槽位，自身不产出可见 DOM。
+    职责：等 page-agent.js 注入完成后，把插件目录 settings.ini 的配置推给脚本。
+*@
+
+@code {
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (!firstRender)
+            return;
+
+        if (!await WaitForScriptAsync())
+            return;
+
+        await ApplyAsync();
+    }
+
+    /// <summary>Script 以 defer 注入，可能晚于组件首帧，轮询直到脚本就绪。</summary>
+    private async Task<bool> WaitForScriptAsync()
+    {
+        for (int i = 0; i < 50; i++)
+        {
+            try
+            {
+                await JS.InvokeVoidAsync("pageAgentApi.ping");
+                return true;
+            }
+            catch (JSException)
+            {
+                await Task.Delay(100);
+            }
+            catch (InvalidOperationException)
+            {
+                return false;
+            }
+        }
+
+        return false;
+    }
+
+    private async Task ApplyAsync()
+    {
+        try
+        {
+            await JS.InvokeVoidAsync("pageAgentApi.apply", Store.ToJson(Store.Load()));
+        }
+        catch (JSException)
+        {
+            // 页面正在卸载或脚本不可用，忽略
+        }
+        catch (InvalidOperationException)
+        {
+        }
+    }
+}

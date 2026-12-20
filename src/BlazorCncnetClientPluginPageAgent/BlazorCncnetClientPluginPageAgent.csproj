@@ -1,0 +1,37 @@
+<Project Sdk="Microsoft.NET.Sdk.Razor">
+
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <RootNamespace>PageAgentPlugin</RootNamespace>
+    <AssemblyName>PageAgentPlugin</AssemblyName>
+    <!-- 插件是类库，运行时由客户端 Assembly.LoadFrom 载入 -->
+    <OutputType>Library</OutputType>
+    <!-- 宿主程序集目录：仅用于编译期引用契约（运行时由客户端加载，不复制） -->
+    <CncNetClientDir Condition="'$(CncNetClientDir)' == ''">F:\work\PhotinoCLient\blazor-cncnet-client\.testrun\ClientApp</CncNetClientDir>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <FrameworkReference Include="Microsoft.AspNetCore.App" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- 契约是唯一必需的编译期依赖；Private=false 阻止复制到插件目录（否则类型身份分裂） -->
+    <Reference Include="CnCNetClient.Plugin.Abstractions">
+      <HintPath>$(CncNetClientDir)\CnCNetClient.Plugin.Abstractions.dll</HintPath>
+      <Private>false</Private>
+    </Reference>
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- 自描述、样式、脚本随输出，便于直接取 bin 目录产物部署到 Plugins/page-agent/ -->
+    <Content Include="plugin.ini" CopyToOutputDirectory="PreserveNewest" />
+    <Content Include="page-agent.css" CopyToOutputDirectory="PreserveNewest" />
+    <Content Include="page-agent.js" CopyToOutputDirectory="PreserveNewest" />
+    <!-- page-agent 本地副本（MIT，随插件分发；脚本优先加载它，CDN 仅兜底） -->
+    <Content Include="vendor\page-agent.iife.js" CopyToOutputDirectory="PreserveNewest" />
+    <Content Include="vendor\LICENSE-page-agent.txt" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+
+</Project>

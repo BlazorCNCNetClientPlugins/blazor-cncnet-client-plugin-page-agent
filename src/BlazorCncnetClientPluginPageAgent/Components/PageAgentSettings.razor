@@ -1,0 +1,197 @@
+@inject IJSRuntime JS
+@inject AgentSettingsStore Store
+
+@*
+    设置页「组件」分区末尾的配置卡片。
+    宿主设置页是草稿 → 保存模型，本卡片不受其管理：点自己的「保存」直接写插件目录 settings.ini。
+*@
+
+<div class="set-sec-title">PAGE AGENT · AI 助手</div>
+<div class="set-hint-block">
+    用自然语言操作客户端界面（点按钮、填输入框、打开页面）。模型走 OpenAI 兼容接口，
+    对话入口是右下角悬浮球。
+</div>
+
+<div class="set-row">
+    <div class="set-info">
+        <span class="set-name">启用 AI 助手</span>
+        <span class="set-hint">PAGE AGENT · 关闭后悬浮球隐藏</span>
+    </div>
+    <div class="set-ctl">
+        <label class="set-toggle">
+            <input type="checkbox" @bind="_settings.Enabled" />
+            <span class="tk"></span>
+        </label>
+    </div>
+</div>
+
+<div class="set-row">
+    <div class="set-info">
+        <span class="set-name">接口地址</span>
+        <span class="set-hint">OPENAI COMPATIBLE BASE URL · 不含 /chat/completions</span>
+    </div>
+    <div class="set-ctl">
+        <input class="set-text" style="min-width:320px" spellcheck="false" autocomplete="off"
+               placeholder="https://dashscope.aliyuncs.com/compatible-mode/v1"
+               @bind="_settings.Endpoint" />
+    </div>
+</div>
+
+<div class="set-row">
+    <div class="set-info">
+        <span class="set-name">模型</span>
+        <span class="set-hint">MODEL · 如 qwen-plus / gpt-4.1-mini / deepseek-chat</span>
+    </div>
+    <div class="set-ctl">
+        <input class="set-text" spellcheck="false" autocomplete="off"
+               placeholder="qwen-plus" @bind="_settings.Model" />
+    </div>
+</div>
+
+<div class="set-row">
+    <div class="set-info">
+        <span class="set-name">API Key</span>
+        <span class="set-hint">明文保存在插件目录 settings.ini，仅本机可读</span>
+    </div>
+    <div class="set-ctl">
+        <input class="set-text" style="min-width:320px" type="password" spellcheck="false" autocomplete="off"
+               placeholder="sk-..." @bind="_settings.ApiKey" />
+    </div>
+</div>
+
+<div class="set-row">
+    <div class="set-info">
+        <span class="set-name">执行模式</span>
+        <span class="set-hint">CONFIRM · 点击/输入/脚本执行前弹确认条</span>
+    </div>
+    <div class="set-ctl">
+        <select class="set-select" @bind="_settings.Mode">
+            <option value="confirm">每个动作都确认</option>
+            <option value="auto">全自动（不再询问）</option>
+        </select>
+    </div>
+</div>
+
+<div class="set-row">
+    <div class="set-info">
+        <span class="set-name">工作语言</span>
+    </div>
+    <div class="set-ctl">
+        <select class="set-select" @bind="_settings.Language">
+            <option value="zh-CN">简体中文</option>
+            <option value="en-US">English</option>
+        </select>
+    </div>
+</div>
+
+<div class="set-row">
+    <div class="set-info">
+        <span class="set-name">最大步数</span>
+        <span class="set-hint">MAX STEPS · 单次任务上限（1-60）</span>
+    </div>
+    <div class="set-ctl">
+        <input class="set-num" type="number" min="1" max="60" step="1" @bind="_settings.MaxSteps" />
+    </div>
+</div>
+
+<div class="set-row">
+    <div class="set-info">
+        <span class="set-name">附加指令</span>
+        <span class="set-hint">SYSTEM INSTRUCTIONS · 可选，例如「不要改动设置里的任何开关」</span>
+    </div>
+    <div class="set-ctl">
+        <textarea class="pa-textarea" rows="3" spellcheck="false"
+                  placeholder="可选" @bind="_settings.Instruction"></textarea>
+    </div>
+</div>
+
+<div class="set-row">
+    <div class="set-info">
+        <span class="set-name">脚本地址</span>
+        <span class="set-hint">LIB URL · 留空优先用插件自带 vendor/page-agent.iife.js，缺失时回退 CDN 镜像</span>
+    </div>
+    <div class="set-ctl">
+        <input class="set-text" style="min-width:320px" spellcheck="false" autocomplete="off"
+               placeholder="留空即可" @bind="_settings.LibUrl" />
+    </div>
+</div>
+
+<div class="pa-actions">
+    <span class="pa-status">@_status</span>
+    <button class="mb-btn" type="button" disabled="@_busy" @onclick="OpenAsync">打开助手</button>
+    <button class="mb-btn primary" type="button" disabled="@_busy" @onclick="SaveAsync">保存配置</button>
+</div>
+
+@code {
+    private AgentSettings _settings = new();
+    private string _status = string.Empty;
+    private bool _busy;
+
+    protected override void OnInitialized() => _settings = Store.Load();
+
+    private async Task SaveAsync()
+    {
+        if (_busy)
+            return;
+
+        _busy = true;
+        try
+        {
+            _settings.Endpoint = (_settings.Endpoint ?? string.Empty).Trim();
+            _settings.Model = (_settings.Model ?? string.Empty).Trim();
+            _settings.ApiKey = (_settings.ApiKey ?? string.Empty).Trim();
+            _settings.LibUrl = (_settings.LibUrl ?? string.Empty).Trim();
+            _settings.Instruction ??= string.Empty;
+
+            Store.Save(_settings);
+            _status = "已保存并生效";
+            await ApplyAsync();
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            _status = "保存失败：" + ex.Message;
+        }
+        finally
+        {
+            _busy = false;
+        }
+    }
+
+    private async Task OpenAsync()
+    {
+        if (_busy)
+            return;
+
+        _busy = true;
+        try
+        {
+            await ApplyAsync();
+            await JS.InvokeVoidAsync("pageAgentApi.open");
+        }
+        catch (JSException ex)
+        {
+            _status = "打开失败：" + ex.Message;
+        }
+        catch (InvalidOperationException)
+        {
+        }
+        finally
+        {
+            _busy = false;
+        }
+    }
+
+    private async Task ApplyAsync()
+    {
+        try
+        {
+            await JS.InvokeVoidAsync("pageAgentApi.apply", Store.ToJson(_settings));
+        }
+        catch (JSException)
+        {
+        }
+        catch (InvalidOperationException)
+        {
+        }
+    }
+}

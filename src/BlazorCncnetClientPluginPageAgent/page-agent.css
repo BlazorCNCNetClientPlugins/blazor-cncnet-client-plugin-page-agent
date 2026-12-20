@@ -1,0 +1,177 @@
+/* Page Agent 插件样式
+ *
+ * 复用宿主的 CSS 变量（--cyan / --line / --text / --dim / --surface-popup），
+ * 主题切换时会跟着走；变量缺失时回退到内置深色值。
+ * 所有类名统一 pa- 前缀，避免与宿主/其他插件冲突。
+ */
+
+/* ---------- 悬浮球 ---------- */
+.pa-ball {
+    position: fixed;
+    right: 22px;
+    bottom: 22px;
+    z-index: 9500;
+    width: 46px;
+    height: 46px;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    font: 600 14px/1 var(--font-orbitron, "Segoe UI", monospace);
+    letter-spacing: .06em;
+    color: var(--cyan, #21e6ff);
+    background: color-mix(in srgb, var(--surface-popup, #081622) 88%, transparent);
+    border: 1px solid var(--line, rgba(33, 230, 255, .3));
+    box-shadow: 0 6px 20px rgba(0, 0, 0, .45);
+    backdrop-filter: blur(6px);
+    transition: transform 120ms ease, box-shadow 120ms ease, border-color 120ms ease;
+}
+
+.pa-ball:hover {
+    transform: translateY(-2px);
+    border-color: var(--cyan, #21e6ff);
+    box-shadow: 0 8px 24px rgba(33, 230, 255, .24);
+}
+
+.pa-ball:active {
+    transform: translateY(0);
+}
+
+.pa-ball[hidden] {
+    display: none !important;
+}
+
+/* ---------- 动作确认条 ---------- */
+.pa-confirm {
+    position: fixed;
+    right: 22px;
+    bottom: 80px;
+    z-index: 9500;
+    width: min(360px, calc(100vw - 44px));
+    padding: 14px 16px;
+    border-radius: 10px;
+    color: var(--text, #dff6ff);
+    background: color-mix(in srgb, var(--surface-popup, #081622) 94%, transparent);
+    border: 1px solid var(--line, rgba(33, 230, 255, .3));
+    box-shadow: 0 10px 30px rgba(0, 0, 0, .5);
+    backdrop-filter: blur(8px);
+    font: 400 13px/1.5 var(--font-cn, "Microsoft YaHei", sans-serif);
+}
+
+.pa-confirm[hidden] {
+    display: none !important;
+}
+
+.pa-cf-head {
+    font: 600 11px/1.4 var(--font-orbitron, "Segoe UI", monospace);
+    letter-spacing: .08em;
+    color: var(--dim, #5f8aa0);
+    margin-bottom: 6px;
+}
+
+.pa-cf-title {
+    font-weight: 600;
+    margin-bottom: 4px;
+    word-break: break-word;
+}
+
+.pa-cf-goal {
+    color: var(--dim, #5f8aa0);
+    margin-bottom: 6px;
+    word-break: break-word;
+}
+
+.pa-cf-goal[hidden] {
+    display: none !important;
+}
+
+.pa-cf-raw {
+    display: block;
+    margin-bottom: 10px;
+    padding: 6px 8px;
+    border-radius: 6px;
+    background: rgba(0, 0, 0, .35);
+    color: var(--dim, #5f8aa0);
+    font: 400 12px/1.4 ui-monospace, Consolas, monospace;
+    word-break: break-all;
+}
+
+.pa-cf-actions {
+    display: flex;
+    justify-content: flex-end;
+    gap: 8px;
+}
+
+.pa-btn {
+    padding: 6px 14px;
+    border-radius: 6px;
+    cursor: pointer;
+    border: 1px solid var(--line, rgba(33, 230, 255, .3));
+    background: transparent;
+    color: var(--text, #dff6ff);
+    font: 500 13px/1 var(--font-cn, "Microsoft YaHei", sans-serif);
+    transition: border-color 120ms ease, color 120ms ease;
+}
+
+.pa-btn:hover {
+    border-color: var(--cyan, #21e6ff);
+    color: var(--cyan, #21e6ff);
+}
+
+.pa-btn-allow {
+    border-color: var(--cyan, #21e6ff);
+    color: var(--cyan, #21e6ff);
+}
+
+/* ---------- 提示条 ---------- */
+.pa-toast {
+    position: fixed;
+    right: 22px;
+    bottom: 80px;
+    z-index: 9500;
+    max-width: min(340px, calc(100vw - 44px));
+    padding: 10px 14px;
+    border-radius: 8px;
+    color: var(--text, #dff6ff);
+    background: color-mix(in srgb, var(--surface-popup, #081622) 94%, transparent);
+    border: 1px solid var(--line, rgba(33, 230, 255, .3));
+    box-shadow: 0 10px 24px rgba(0, 0, 0, .45);
+    font: 400 13px/1.5 var(--font-cn, "Microsoft YaHei", sans-serif);
+}
+
+.pa-toast[hidden] {
+    display: none !important;
+}
+
+/* ---------- 设置页补充控件 ---------- */
+.pa-textarea {
+    width: min(420px, 100%);
+    min-height: 64px;
+    padding: 8px 10px;
+    border-radius: 6px;
+    resize: vertical;
+    color: var(--text, #dff6ff);
+    background: var(--surface-field, #051018);
+    border: 1px solid var(--line, rgba(33, 230, 255, .3));
+    font: 400 13px/1.5 var(--font-cn, "Microsoft YaHei", sans-serif);
+}
+
+.pa-textarea:focus {
+    outline: none;
+    border-color: var(--cyan, #21e6ff);
+}
+
+.pa-actions {
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 10px;
+    margin: 18px 0 4px;
+}
+
+.pa-status {
+    margin-right: auto;
+    color: var(--dim, #5f8aa0);
+    font: 400 12px/1.4 var(--font-cn, "Microsoft YaHei", sans-serif);
+}
