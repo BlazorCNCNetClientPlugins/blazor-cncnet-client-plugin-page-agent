@@ -372,6 +372,12 @@
 
     try {
       await ensureLib();
+
+      // 面板被用户关闭后会从 DOM 移除，此时 panel.show() 对游离节点无效，
+      // 必须丢弃旧实例重建，否则悬浮球看上去「点了没反应」
+      const wrapper = state.agent && state.agent.panel && state.agent.panel.wrapper;
+      if (!wrapper || !wrapper.isConnected) disposeAgent();
+
       if (!state.agent) state.agent = createAgent();
       const panel = state.agent.panel;
       if (panel && panel.show) panel.show();
