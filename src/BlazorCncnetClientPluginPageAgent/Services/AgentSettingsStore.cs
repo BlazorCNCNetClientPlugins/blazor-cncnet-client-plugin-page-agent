@@ -45,6 +45,7 @@ public sealed class AgentSettingsStore
         settings.MaxSteps = ReadInt(lines, "MaxSteps", settings.MaxSteps);
         settings.Instruction = ReadString(lines, "Instruction", settings.Instruction);
         settings.LibUrl = ReadString(lines, "LibUrl", settings.LibUrl);
+        settings.Headers = ReadString(lines, "Headers", settings.Headers).Replace("\\n", "\n");
 
         if (settings.MaxSteps < 1) settings.MaxSteps = 1;
         if (settings.MaxSteps > 60) settings.MaxSteps = 60;
@@ -80,6 +81,8 @@ public sealed class AgentSettingsStore
         builder.AppendLine($"Instruction={settings.Instruction.Replace("\r", " ").Replace("\n", "\\n")}");
         builder.AppendLine("; page-agent 脚本地址（留空 = 优先插件自带 vendor/page-agent.iife.js，CDN 兜底）");
         builder.AppendLine($"LibUrl={settings.LibUrl}");
+        builder.AppendLine("; 自定义请求头，每行一条 Name: Value（换行用 \\n 表示）");
+        builder.AppendLine($"Headers={settings.Headers.Replace("\r", " ").Replace("\n", "\\n")}");
 
         File.WriteAllText(_path, builder.ToString(), new UTF8Encoding(encoderShouldEmitUTF8Identifier: false));
     }

@@ -45,6 +45,8 @@
     maxSteps: 25,
     instruction: '',
     libUrl: '',
+    headers: '',
+    relayUrl: '',
   };
 
   // 需要确认的动作（其余 done / wait / scroll / ask_user 放行）
@@ -196,6 +198,32 @@
     return state.libPromise;
   }
 
+  // ---------------- 自定义请求头 ----------------
+
+  // 解析设置里的「每行一条 Name: Value」
+  function parseHeaders(text) {
+    const result = {};
+    String(text || '').split(/\r?\n/).forEach((line) => {
+      const index = line.indexOf(':');
+      if (index <= 0) return;
+      const name = line.slice(0, index).trim();
+      const value = line.slice(index + 1).trim();
+      if (name && value) result[name] = value;
+    });
+    return result;
+  }
+
+  // 用 customFetch 包一层，把自定义头带到每一次模型请求上
+  function withHeaders(extra) {
+    return (input, init) => {
+      const options = Object.assign({}, init || {});
+      const headers = new Headers((init && init.headers) || {});
+      Object.keys(extra).forEach((name) => headers.set(name, extra[name]));
+      options.headers = headers;
+      return fetch(input, options);
+    };
+  }
+
   // ---------------- Agent ----------------
 
   function createAgent() {
@@ -215,6 +243,11 @@
     };
     if (cfg.instruction) {
       config.instructions = { system: cfg.instruction };
+    }
+
+    const extraHeaders = parseHeaders(cfg.headers);
+    if (Object.keys(extraHeaders).length > 0) {
+      config.customFetch = withHeaders(extraHeaders);
     }
 
     const agent = new Ctor(config);
@@ -368,13 +401,17 @@
 
     const base = relay || endpoint;
     const viaRelay = relay.length > 0;
+    const headers = Object.assign(
+      { 'Content-Type': 'application/json' },
+      parseHeaders(cfg.headers)
+    );
     const controller = new AbortController();
     const timer = setTimeout(() => controller.abort(), 15000);
     const started = performance.now();
     try {
       const response = await fetch(base + '/chat/completions', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers,
         body: JSON.stringify({
           model,
           messages: [{ role: 'user', content: 'ping' }],

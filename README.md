@@ -46,6 +46,8 @@ MaxSteps=25
 Instruction=
 ; page-agent 脚本地址（留空使用内置 CDN 镜像链）
 LibUrl=
+; 自定义请求头，每行一条 Name: Value（换行用 \n 表示）
+Headers=
 ```
 
 常见的 OpenAI 兼容服务都能用（DashScope 兼容模式、DeepSeek、OpenAI、各类中转）。

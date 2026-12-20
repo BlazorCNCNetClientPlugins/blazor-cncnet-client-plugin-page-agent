@@ -125,6 +125,17 @@
     </div>
 </div>
 
+<div class="set-row">
+    <div class="set-info">
+        <span class="set-name">自定义请求头</span>
+        <span class="set-hint">CUSTOM HEADERS · 每行一条 Name: Value，用于网关要求的会话 ID / 组织 ID 等</span>
+    </div>
+    <div class="set-ctl">
+        <textarea class="pa-textarea" rows="3" spellcheck="false"
+                  placeholder="x-opencode-session: my-session&#10;x-org-id: 123" @bind="_settings.Headers"></textarea>
+    </div>
+</div>
+
 <div class="pa-actions">
     <span class="pa-status">@_status</span>
     <button class="mb-btn" type="button" disabled="@_busy" @onclick="OpenAsync">打开助手</button>
@@ -209,6 +220,7 @@
             _settings.ApiKey = (_settings.ApiKey ?? string.Empty).Trim();
             _settings.LibUrl = (_settings.LibUrl ?? string.Empty).Trim();
             _settings.Instruction ??= string.Empty;
+            _settings.Headers = (_settings.Headers ?? string.Empty).Trim();
 
             Store.Save(_settings);
             _status = "已保存并生效";

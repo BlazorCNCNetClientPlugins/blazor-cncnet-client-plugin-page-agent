@@ -112,7 +112,7 @@ public sealed class LocalRelay : IDisposable
     private async Task HandleAsync(HttpListenerContext context)
     {
         var response = context.Response;
-        WriteCors(response);
+        WriteCors(context, response);
 
         if (context.Request.HttpMethod == "OPTIONS")
         {
@@ -208,11 +208,15 @@ public sealed class LocalRelay : IDisposable
         || name.Equals("User-Agent", StringComparison.OrdinalIgnoreCase)
         || name.Equals("Expect", StringComparison.OrdinalIgnoreCase);
 
-    private static void WriteCors(HttpListenerResponse response)
+    private static void WriteCors(HttpListenerContext context, HttpListenerResponse response)
     {
         response.Headers["Access-Control-Allow-Origin"] = "*";
         response.Headers["Access-Control-Allow-Methods"] = "POST, GET, OPTIONS";
-        response.Headers["Access-Control-Allow-Headers"] = "Authorization, Content-Type, X-Api-Key";
+        // 回显预检声明的头，否则带自定义头的请求（会话 ID 等）会被浏览器拦下
+        string? requested = context.Request.Headers["Access-Control-Request-Headers"];
+        response.Headers["Access-Control-Allow-Headers"] = string.IsNullOrWhiteSpace(requested)
+            ? "Authorization, Content-Type, X-Api-Key"
+            : requested;
         response.Headers["Access-Control-Max-Age"] = "600";
     }
 
